@@ -3,20 +3,21 @@
 FastAPI 服務
 """
 from pathlib import Path
+from datetime import date
 from typing import Any, Dict, List
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 from features import load_features
 from services.claim_form import render_claim_form
 from services.data_source import get_data_source
 from services.funding import plan_funding
 from services.llm import get_llm
-from services.matcher import analyze
+from services.matcher import analyze, is_medical_candidate
 from services.policy_parser import MAX_PDF_BYTES, PolicyParseError, parse_policy_pdf
 from services.policy_schema import sanitize_policy
 
@@ -55,17 +56,28 @@ def _clean_policies(raw: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 # ===== 資料模型 =====
 
 class Transaction(BaseModel):
-    id: str
+    id: str = Field(max_length=40)
     date: str
-    merchant: str
-    amount: float
-    category: str = ""
-    description: str = ""
+    merchant: str = Field("", max_length=100)
+    amount: float = Field(gt=0, le=100_000_000)
+    category: str = Field("", max_length=50)
+    description: str = Field("", max_length=200)
+
+    @field_validator("date")
+    @classmethod
+    def _iso_date(cls, v: str) -> str:
+        try:
+            date.fromisoformat(v)
+        except ValueError:
+            raise ValueError("日期格式必須為 YYYY-MM-DD")
+        return v
 
 
 class AnalyzeRequest(BaseModel):
     transactions: List[Transaction]
     policies: List[Dict[str, Any]]
+    incident: str = Field("", max_length=1000)  # 使用者自述發生了什麼事
+    filter_medical: bool = False
 
 
 class ValidateRequest(BaseModel):
@@ -108,10 +120,14 @@ def demo_policies():
 
 
 @app.get("/api/demo/transactions")
-def demo_transactions():
-    """客戶授權後取得的銀行交易（預設為 data/mock_transactions.json）"""
+def demo_transactions(medical_only: bool = False):
+    """客戶授權後取得的銀行交易（預設為 data/mock_transactions.json）。
+    medical_only=true 時只回傳看起來與醫療相關的交易，供使用者核對。"""
     ds = get_data_source()
-    return {"customer": ds.get_customer(), "transactions": ds.get_transactions()}
+    txns = ds.get_transactions()
+    if medical_only:
+        txns = [t for t in txns if is_medical_candidate(t)]
+    return {"customer": ds.get_customer(), "transactions": txns}
 
 
 @app.post("/api/policies/validate")
@@ -143,9 +159,13 @@ def analyze_transactions(req: AnalyzeRequest):
     """比對交易與名下所有保單，回傳可申請理賠與不可申請的項目"""
     if len(req.transactions) > MAX_TRANSACTIONS:
         raise HTTPException(status_code=400, detail=f"交易最多 {MAX_TRANSACTIONS} 筆")
+    ids = [t.id for t in req.transactions]
+    if len(ids) != len(set(ids)):
+        raise HTTPException(status_code=400, detail="花費項目的 id 不可重複")
     policies = _clean_policies(req.policies)
     txns = [t.model_dump() for t in req.transactions]
-    return {"status": "success", **analyze(txns, policies, get_llm())}
+    return {"status": "success",
+            **analyze(txns, policies, get_llm(), incident=req.incident, filter_medical=req.filter_medical)}
 
 
 @app.post("/api/claims/form", response_class=HTMLResponse)
