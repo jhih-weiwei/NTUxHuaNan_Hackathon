@@ -2,9 +2,7 @@
 保險智能助手 - 後端 API
 FastAPI 服務
 """
-import json
-from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,11 +10,12 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from services.claim_form import render_claim_form
+from services.data_source import get_data_source
+from services.funding import plan_funding
 from services.llm import get_llm
 from services.matcher import analyze
 from services.policy_parser import MAX_PDF_BYTES, PolicyParseError, parse_policy_pdf
-
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+from services.policy_schema import sanitize_policy
 
 app = FastAPI(title="保險智能助手 API")
 
@@ -27,10 +26,27 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+MAX_POLICIES = 20
+MAX_TRANSACTIONS = 500
 
-def _load(name: str) -> dict:
-    with open(DATA_DIR / name, encoding="utf-8") as f:
-        return json.load(f)
+
+def _clean_policies(raw: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """驗證客戶端送來的保單，並確保 policy_id 唯一。"""
+    if len(raw) > MAX_POLICIES:
+        raise HTTPException(status_code=400, detail=f"保單最多 {MAX_POLICIES} 張")
+    out, seen = [], set()
+    for i, r in enumerate(raw, 1):
+        try:
+            p, _ = sanitize_policy(r)
+        except PolicyParseError as e:
+            raise HTTPException(status_code=422, detail=f"第 {i} 張保單：{e}")
+        if not p["policy_id"] or p["policy_id"] in seen:
+            p["policy_id"] = f"POL-{i:03d}"
+            while p["policy_id"] in seen:
+                p["policy_id"] += "x"
+        seen.add(p["policy_id"])
+        out.append(p)
+    return out
 
 
 # ===== 資料模型 =====
@@ -46,6 +62,10 @@ class Transaction(BaseModel):
 
 class AnalyzeRequest(BaseModel):
     transactions: List[Transaction]
+    policies: List[Dict[str, Any]]
+
+
+class ValidateRequest(BaseModel):
     policy: Dict[str, Any]
 
 
@@ -55,16 +75,16 @@ class ClaimFormRequest(BaseModel):
     applicant: Dict[str, Any] = {}
 
 
-class LoanRequest(BaseModel):
+class FundingRequest(BaseModel):
     need_amount: float
-    policy: Dict[str, Any]
+    policies: List[Dict[str, Any]]
 
 
 # ===== API 端點 =====
 
 @app.get("/")
 async def root():
-    return {"message": "保險智能助手 API", "version": "1.1.0"}
+    return {"message": "保險智能助手 API", "version": "2.0.0"}
 
 
 @app.get("/api/health")
@@ -72,17 +92,32 @@ async def health_check():
     return {"status": "healthy", "llm_configured": get_llm() is not None}
 
 
-@app.get("/api/demo/policy")
-async def demo_policy():
-    """示範保單（未實作 PDF 解析，Demo 使用 data/mock_policy.json）"""
-    return _load("mock_policy.json")["policy"]
+@app.get("/api/demo/policies")
+def demo_policies():
+    """客戶名下保單（資料來源由 DATA_SOURCE 決定，預設為 data/mock_policies.json）"""
+    ds = get_data_source()
+    policies = []
+    for raw in ds.get_policies():
+        p, _ = sanitize_policy(raw)
+        policies.append(p)
+    return {"customer": ds.get_customer(), "policies": policies}
 
 
 @app.get("/api/demo/transactions")
-async def demo_transactions():
-    """示範銀行交易（模擬開放金融 API 授權後取得的資料）"""
-    data = _load("mock_transactions.json")
-    return {"user": data["user"], "transactions": data["transactions"]}
+def demo_transactions():
+    """客戶授權後取得的銀行交易（預設為 data/mock_transactions.json）"""
+    ds = get_data_source()
+    return {"customer": ds.get_customer(), "transactions": ds.get_transactions()}
+
+
+@app.post("/api/policies/validate")
+def validate_policy(req: ValidateRequest):
+    """驗證並正規化手動輸入的保單"""
+    try:
+        policy, warnings = sanitize_policy(req.policy)
+    except PolicyParseError as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    return {"policy": policy, "warnings": warnings}
 
 
 @app.post("/api/policy/upload")
@@ -93,17 +128,20 @@ def upload_policy(file: UploadFile = File(...)):
         raise HTTPException(status_code=413, detail="檔案超過 10MB")
     try:
         policy, warnings = parse_policy_pdf(data, get_llm())
+        policy, more = sanitize_policy(policy)
     except PolicyParseError as e:
         raise HTTPException(status_code=422, detail=str(e))
-    return {"policy": policy, "warnings": warnings}
+    return {"policy": policy, "warnings": warnings + more}
 
 
 @app.post("/api/transactions/analyze")
 def analyze_transactions(req: AnalyzeRequest):
-    """比對交易與保單條款，回傳可申請理賠與不可申請的項目"""
+    """比對交易與名下所有保單，回傳可申請理賠與不可申請的項目"""
+    if len(req.transactions) > MAX_TRANSACTIONS:
+        raise HTTPException(status_code=400, detail=f"交易最多 {MAX_TRANSACTIONS} 筆")
+    policies = _clean_policies(req.policies)
     txns = [t.model_dump() for t in req.transactions]
-    result = analyze(txns, req.policy, get_llm())
-    return {"status": "success", **result}
+    return {"status": "success", **analyze(txns, policies, get_llm())}
 
 
 @app.post("/api/claims/form", response_class=HTMLResponse)
@@ -112,57 +150,12 @@ def claim_form(req: ClaimFormRequest):
     return render_claim_form(req.claim, req.policy, req.applicant)
 
 
-@app.post("/api/advice/loan-or-surrender")
-def loan_or_surrender_advice(req: LoanRequest):
-    """依保單內的借款與解約條件，比較保單借款與解約"""
-    policy, need = req.policy, req.need_amount
-    if need <= 0:
+@app.post("/api/advice/funding")
+def funding_advice(req: FundingRequest):
+    """跨保單比較保單借款與解約，建議最適組合"""
+    if req.need_amount <= 0:
         raise HTTPException(status_code=400, detail="需求金額必須大於 0")
-    cash_value = policy.get("cash_value")
-    loan_info = policy.get("loan_info") or {}
-    surrender_info = policy.get("surrender_info") or {}
-    rate = loan_info.get("annual_interest_rate")
-    if not cash_value or rate is None:
-        raise HTTPException(status_code=400, detail="保單缺少解約金或借款利率資訊")
-
-    max_loan = loan_info.get("max_loan_amount") or cash_value * loan_info.get("max_loan_ratio", 0.8)
-    surrender_fee = cash_value * surrender_info.get("surrender_charge_rate", 0)
-    net_surrender = cash_value - surrender_fee
-
-    loan_option = {
-        "可借金額": max_loan,
-        "年利率": f"{rate * 100:.1f}%",
-        "借 {:,.0f} 元的年利息".format(need): need * rate,
-        "優點": "保障繼續有效、可隨時還款",
-        "缺點": "需付利息；若本息超過現金價值，保單可能失效",
-    }
-    surrender_option = {
-        "解約金": cash_value,
-        "解約費用": surrender_fee,
-        "實拿金額": net_surrender,
-        "優點": "一次取得、無需還款",
-        "缺點": "保障終止，之後重新投保需重新核保且保費較高",
-    }
-
-    if need <= max_loan:
-        recommendation = "建議保單借款"
-        reason = (f"需求 {need:,.0f} 元在可借額度 {max_loan:,.0f} 元內，年利率 {rate * 100:.1f}%，"
-                  "可保留保障，並在資金充裕時還款。")
-    elif need <= net_surrender:
-        recommendation = "借款不足，考慮解約"
-        reason = (f"需求 {need:,.0f} 元超過可借額度 {max_loan:,.0f} 元，解約可拿 {net_surrender:,.0f} 元，"
-                  "但會失去保障。建議先評估其他資金來源。")
-    else:
-        recommendation = "保單無法滿足需求"
-        reason = f"即使解約也只能拿 {net_surrender:,.0f} 元，低於需求 {need:,.0f} 元，需另找資金來源。"
-
-    return {
-        "need_amount": need,
-        "loan_option": loan_option,
-        "surrender_option": surrender_option,
-        "recommendation": recommendation,
-        "reason": reason,
-    }
+    return plan_funding(req.need_amount, _clean_policies(req.policies))
 
 
 if __name__ == "__main__":

@@ -1,0 +1,114 @@
+{
+  "customer": {
+    "customer_id": "CUST-0001",
+    "name": "王小明"
+  },
+  "policies": [
+    {
+      "policy_id": "POL-001",
+      "policy_number": "HN-MED-2024-001",
+      "policy_holder": "王小明",
+      "insurance_company": "華南產物保險（示範資料）",
+      "policy_type": "實支實付醫療險",
+      "status": "active",
+      "coverage_items": [
+        {
+          "name": "住院醫療費用",
+          "event_type": "hospitalization",
+          "benefit_type": "reimbursement",
+          "description": "每日病房費、膳食費、雜費",
+          "max_per_day": 3000,
+          "max_total": 100000
+        },
+        {
+          "name": "手術費用",
+          "event_type": "surgery",
+          "benefit_type": "reimbursement",
+          "description": "手術費用（實支實付）",
+          "max_total": 150000
+        },
+        {
+          "name": "急診費用",
+          "event_type": "emergency",
+          "benefit_type": "reimbursement",
+          "description": "急診掛號、診療、藥品費用",
+          "max_per_visit": 5000,
+          "max_total": 20000
+        },
+        {
+          "name": "門診手術",
+          "event_type": "outpatient_surgery",
+          "benefit_type": "reimbursement",
+          "description": "不需住院的門診手術費用",
+          "max_per_visit": 10000
+        }
+      ]
+    },
+    {
+      "policy_id": "POL-002",
+      "policy_number": "LF-HOS-2022-018",
+      "policy_holder": "王小明",
+      "insurance_company": "示範人壽",
+      "policy_type": "住院日額終身醫療險",
+      "status": "active",
+      "coverage_items": [
+        {
+          "name": "住院日額給付",
+          "event_type": "hospitalization",
+          "benefit_type": "fixed_daily",
+          "description": "每日定額給付，與實際花費無關",
+          "daily_amount": 2000
+        },
+        {
+          "name": "手術津貼",
+          "event_type": "surgery",
+          "benefit_type": "fixed_lump",
+          "description": "接受手術一次給付",
+          "lump_sum": 15000
+        }
+      ],
+      "cash_value": 30000,
+      "loan_info": {
+        "max_loan_ratio": 0.8,
+        "annual_interest_rate": 0.045
+      },
+      "surrender_info": {
+        "surrender_charge_rate": 0.03
+      }
+    },
+    {
+      "policy_id": "POL-003",
+      "policy_number": "AC-ACC-2025-077",
+      "policy_holder": "王小明",
+      "insurance_company": "示範產險",
+      "policy_type": "傷害保險",
+      "status": "active",
+      "coverage_items": [
+        {
+          "name": "意外傷害醫療",
+          "event_type": "accident",
+          "benefit_type": "reimbursement",
+          "description": "因意外事故就醫的實支實付醫療費用",
+          "max_total": 50000
+        }
+      ]
+    },
+    {
+      "policy_id": "POL-004",
+      "policy_number": "LF-SAV-2019-203",
+      "policy_holder": "王小明",
+      "insurance_company": "示範人壽",
+      "policy_type": "終身儲蓄險",
+      "status": "active",
+      "coverage_items": [],
+      "cash_value": 120000,
+      "loan_info": {
+        "max_loan_ratio": 0.8,
+        "annual_interest_rate": 0.0375
+      },
+      "surrender_info": {
+        "surrender_charge_rate": 0.03
+      }
+    }
+  ]
+}
