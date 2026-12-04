@@ -53,6 +53,36 @@ npm run dev
 ```
 
 ## Demo 情境
+1. 我的保單：從銀行帶入王小明名下 4 張保單（也可手動新增或上傳 PDF）
+2. 事故與花費：輸入發生了什麼事，並從銀行帶入刷卡紀錄，逐筆核對、修改、取消勾選或手動新增
+3. 理賠分析：跨保單找出 6 項可申請理賠，預估 NT$ 72,600，並說明門診與藥妝為何不能申請
+4. 一鍵產生理賠申請書草稿（會帶入使用者描述的事故經過）
+5. 資金建議：比較各保單借款利率與解約損失，給出最適組合
+
+## 團隊協作與部署
+- 隊友新增功能：見 [CONTRIBUTING.md](CONTRIBUTING.md)（後端 `backend/features/`、前端 `frontend/src/features/`，放進去就自動載入）
+- 讓評審用網址開啟：見 [docs/deploy.md](docs/deploy.md)
+
+## 環境變數
+見 `.env.example`。未設定 `BEDROCK_MODEL_ID` 時，理賠比對使用規則備援，PDF 解析無法使用。
+
+## 快速開始
+
+### 後端啟動
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload
+```
+
+### 前端啟動
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+## Demo 情境
 1. 從銀行帶入王小明名下 4 張保單（也可手動新增或上傳 PDF）
 2. 授權銀行交易紀錄，系統跨保單比對
 3. 找出 6 項可申請理賠，預估 NT$ 72,600，並說明門診與藥妝為何不能申請

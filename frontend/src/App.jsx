@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { FileText, DollarSign, AlertCircle, TrendingUp, Download, Trash2 } from 'lucide-react';
 import axios from 'axios';
 import PolicyForm, { BENEFIT_LABELS, EVENT_LABELS } from './PolicyForm';
+import ExpenseStep from './ExpenseStep';
 import features from './features';
 
 // 開發時連本機後端；正式部署時前端由後端一併提供，使用同網域
@@ -18,7 +19,14 @@ function limitText(c) {
   return p.join('／');
 }
 
-const STEPS = ['我的保單', '理賠分析', '資金建議'];
+const STEPS = ['我的保單', '事故與花費', '理賠分析', '資金建議'];
+
+// 後端驗證錯誤的 detail 可能是字串，也可能是物件陣列
+function errorText(e) {
+  const d = e.response?.data?.detail;
+  if (Array.isArray(d)) return d.map((x) => x.msg || JSON.stringify(x)).join('；');
+  return d || e.message || '發生錯誤，請確認後端是否已啟動';
+}
 
 function App() {
   const [tab, setTab] = useState('main');
@@ -27,6 +35,8 @@ function App() {
   const [customer, setCustomer] = useState({});
   const [warnings, setWarnings] = useState([]);
   const [showForm, setShowForm] = useState(false);
+  const [incident, setIncident] = useState('');
+  const [expenses, setExpenses] = useState([]);
   const [result, setResult] = useState(null);
   const [funding, setFunding] = useState(null);
   const [needAmount, setNeedAmount] = useState(30000);
@@ -42,7 +52,7 @@ function App() {
     try {
       await fn();
     } catch (e) {
-      setError(e.response?.data?.detail || e.message || '發生錯誤，請確認後端是否已啟動');
+      setError(errorText(e));
     } finally {
       setLoading(false);
     }
@@ -75,16 +85,45 @@ function App() {
     });
   };
 
+  const handleLoadBankExpenses = () =>
+    run(async () => {
+      const { data } = await axios.get(`${API_URL}/api/demo/transactions`, { params: { medical_only: true } });
+      setCustomer((c) => (c.name ? c : data.customer));
+      setExpenses((prev) => {
+        const have = new Set(prev.map((r) => r.id));
+        const added = data.transactions
+          .filter((t) => !have.has(t.id))
+          .map((t) => {
+            const row = { date: t.date, merchant: t.merchant, description: t.description, amount: String(t.amount) };
+            return { id: t.id, ...row, include: true, source: 'bank', orig: row };
+          });
+        return [...prev, ...added];
+      });
+    });
+
   const handleAnalyze = () =>
     run(async () => {
-      const tx = await axios.get(`${API_URL}/api/demo/transactions`);
-      setCustomer((c) => (c.name ? c : tx.data.customer));
+      const rows = expenses.filter((r) => r.include);
+      if (rows.length === 0) throw new Error('請至少勾選一筆要分析的花費');
+      for (const r of rows) {
+        const name = r.merchant || r.description || r.id;
+        if (!r.date) throw new Error(`「${name}」缺少日期`);
+        if (!(Number(r.amount) > 0)) throw new Error(`「${name}」的金額必須大於 0`);
+        if (!r.merchant.trim() && !r.description.trim()) throw new Error('每一筆花費至少要填醫院／店家或項目說明');
+      }
       const { data } = await axios.post(`${API_URL}/api/transactions/analyze`, {
-        transactions: tx.data.transactions,
+        transactions: rows.map((r) => ({
+          id: r.id,
+          date: r.date,
+          merchant: r.merchant.trim(),
+          amount: Number(r.amount),
+          description: r.description.trim(),
+        })),
         policies: plain,
+        incident,
       });
       setResult(data);
-      setStep(2);
+      setStep(3);
     });
 
   const handleDownloadForm = (claim) =>
@@ -116,6 +155,8 @@ function App() {
     setStep(1);
     setPolicies([]);
     setWarnings([]);
+    setIncident('');
+    setExpenses([]);
     setResult(null);
     setFunding(null);
     setError(null);
@@ -251,16 +292,30 @@ function App() {
               </div>
 
               <div className="text-center">
-                <button onClick={handleAnalyze} disabled={loading || policies.length === 0}
+                <button onClick={() => setStep(2)} disabled={loading || policies.length === 0}
                   className="bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700 disabled:opacity-50">
-                  {loading ? 'AI 分析中...' : `授權銀行交易並分析（${policies.length} 張保單）`}
+                  {`下一步：填寫事故與花費（${policies.length} 張保單）`}
                 </button>
               </div>
             </div>
           )}
 
-          {/* Step 2: 理賠分析 */}
-          {step === 2 && result && (
+          {/* Step 2: 事故與花費 */}
+          {step === 2 && (
+            <ExpenseStep
+              incident={incident}
+              setIncident={setIncident}
+              expenses={expenses}
+              setExpenses={setExpenses}
+              onLoadBank={handleLoadBankExpenses}
+              onBack={() => setStep(1)}
+              onAnalyze={handleAnalyze}
+              loading={loading}
+            />
+          )}
+
+          {/* Step 3: 理賠分析 */}
+          {step === 3 && result && (
             <div>
               <AlertCircle className="w-14 h-14 mx-auto mb-3 text-orange-500" />
               <h2 className="text-2xl font-bold mb-2 text-center">發現 {result.claims.length} 項可申請理賠</h2>
@@ -333,16 +388,16 @@ function App() {
                 以上為估算，實際理賠以保險公司審核及正式收據為準。
               </p>
               <div className="flex justify-center gap-4">
-                <button onClick={() => setStep(1)} className="text-gray-600 px-4 py-2">返回保單</button>
-                <button onClick={() => setStep(3)} className="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300">
+                <button onClick={() => setStep(2)} className="text-gray-600 px-4 py-2">返回修改花費</button>
+                <button onClick={() => setStep(4)} className="bg-gray-200 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-300">
                   需要資金？查看借款／解約建議
                 </button>
               </div>
             </div>
           )}
 
-          {/* Step 3: 資金建議 */}
-          {step === 3 && (
+          {/* Step 4: 資金建議 */}
+          {step === 4 && (
             <div>
               <DollarSign className="w-14 h-14 mx-auto mb-3 text-blue-500" />
               <h2 className="text-2xl font-bold mb-4 text-center">資金建議</h2>
@@ -402,7 +457,7 @@ function App() {
               )}
 
               <div className="flex justify-center gap-4 mt-6">
-                <button onClick={() => setStep(2)} className="text-gray-600">返回分析</button>
+                <button onClick={() => setStep(3)} className="text-gray-600">返回分析</button>
                 <button onClick={reset} className="text-purple-600 hover:text-purple-700">重新開始</button>
               </div>
             </div>

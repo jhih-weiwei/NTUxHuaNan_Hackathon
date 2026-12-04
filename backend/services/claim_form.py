@@ -19,7 +19,9 @@ def render_claim_form(claim: Dict[str, Any], policy: Dict[str, Any], applicant: 
     notes = "".join(f"<li>{_e(n)}</li>" for n in claim.get("cap_notes", []))
     notes_block = f"<p class='small'>預估金額已套用：</p><ul class='small'>{notes}</ul>" if notes else ""
     days = claim.get("days", 1)
-    description = (
+    incident = _e(claim.get("incident"))
+    incident_block = f"{incident}<br>" if incident else ""
+    description = incident_block + (
         f"本人於 {period} 前往 {_e(claim.get('merchant'))} 就醫"
         f"{'，共 ' + str(days) + ' 天' if days and days > 1 else ''}，"
         f"醫療費用共計新臺幣 {claim.get('billed_amount', 0):,.0f} 元，"
