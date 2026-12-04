@@ -2,8 +2,10 @@ import React, { useRef, useState } from 'react';
 import { FileText, DollarSign, AlertCircle, TrendingUp, Download, Trash2 } from 'lucide-react';
 import axios from 'axios';
 import PolicyForm, { BENEFIT_LABELS, EVENT_LABELS } from './PolicyForm';
+import features from './features';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// 開發時連本機後端；正式部署時前端由後端一併提供，使用同網域
+const API_URL = import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:8000' : '');
 const money = (n) => `NT$ ${Math.round(Number(n)).toLocaleString()}`;
 
 function limitText(c) {
@@ -19,6 +21,7 @@ function limitText(c) {
 const STEPS = ['我的保單', '理賠分析', '資金建議'];
 
 function App() {
+  const [tab, setTab] = useState('main');
   const [step, setStep] = useState(1);
   const [policies, setPolicies] = useState([]); // [{policy, origin}]
   const [customer, setCustomer] = useState({});
@@ -127,6 +130,33 @@ function App() {
           <p className="text-white opacity-90">整合您名下所有保單，找出沒領到的理賠</p>
         </div>
 
+        {features.length > 0 && (
+          <div className="flex flex-wrap justify-center gap-2 mb-6">
+            {[{ id: 'main', title: '漏賠雷達' }, ...features].map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setTab(f.id)}
+                className={`px-4 py-1 rounded-full text-sm ${
+                  tab === f.id ? 'bg-white text-purple-700 font-semibold' : 'bg-purple-500 text-white'
+                }`}
+              >
+                {f.title}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {tab !== 'main' && (
+          <div className="bg-white rounded-lg shadow-xl p-8">
+            {(() => {
+              const F = features.find((f) => f.id === tab);
+              return F ? <F.component apiUrl={API_URL} policies={plain} customer={customer} /> : null;
+            })()}
+          </div>
+        )}
+
+        {tab === 'main' && (
+          <>
         <div className="flex justify-center mb-8">
           <div className="flex items-center space-x-3">
             {STEPS.map((label, i) => {
@@ -378,6 +408,9 @@ function App() {
             </div>
           )}
         </div>
+
+          </>
+        )}
 
         <div className="text-center mt-8 text-white opacity-75">
           <p className="text-sm">2026 臺大 × 華南金融科技黑客松 - 賽道三：Open Finance × AI</p>

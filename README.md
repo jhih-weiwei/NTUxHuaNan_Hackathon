@@ -29,6 +29,10 @@ insurance-assistant/
 三者都會經過同一套驗證，格式見 [docs/data-contract.md](docs/data-contract.md)。
 銀行端串接時，只需實作 `backend/services/data_source.py` 的 `ApiDataSource`。
 
+## 團隊協作與部署
+- 隊友新增功能：見 [CONTRIBUTING.md](CONTRIBUTING.md)（後端 `backend/features/`、前端 `frontend/src/features/`，放進去就自動載入）
+- 讓評審用網址開啟：見 [docs/deploy.md](docs/deploy.md)
+
 ## 環境變數
 見 `.env.example`。未設定 `BEDROCK_MODEL_ID` 時，理賠比對使用規則備援，PDF 解析無法使用。
 
