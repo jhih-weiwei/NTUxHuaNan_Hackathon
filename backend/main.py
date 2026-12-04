@@ -2,13 +2,16 @@
 保險智能助手 - 後端 API
 FastAPI 服務
 """
+from pathlib import Path
 from typing import Any, Dict, List
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from features import load_features
 from services.claim_form import render_claim_form
 from services.data_source import get_data_source
 from services.funding import plan_funding
@@ -82,9 +85,10 @@ class FundingRequest(BaseModel):
 
 # ===== API 端點 =====
 
-@app.get("/")
-async def root():
-    return {"message": "保險智能助手 API", "version": "2.0.0"}
+@app.get("/api/features")
+def list_features():
+    """目前已載入的擴充功能（backend/features/）"""
+    return {"features": FEATURES}
 
 
 @app.get("/api/health")
@@ -156,6 +160,19 @@ def funding_advice(req: FundingRequest):
     if req.need_amount <= 0:
         raise HTTPException(status_code=400, detail="需求金額必須大於 0")
     return plan_funding(req.need_amount, _clean_policies(req.policies))
+
+
+# ---- 擴充功能與前端頁面（需放在所有 API 路由之後）----
+FEATURES = load_features(app)
+
+DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+if DIST.is_dir():
+    # 正式部署：由同一個服務提供網頁，不需另外部署前端
+    app.mount("/", StaticFiles(directory=DIST, html=True), name="web")
+else:
+    @app.get("/")
+    def root():
+        return {"message": "保險智能助手 API", "version": "2.0.0", "docs": "/docs"}
 
 
 if __name__ == "__main__":
