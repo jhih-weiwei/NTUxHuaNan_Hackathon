@@ -51,12 +51,21 @@
       "is_medical": true
     },
     {
+      "id": "TXN-008",
+      "date": "2026-10-16",
+      "merchant": "新光吳火獅紀念醫院",
+      "amount": 32000,
+      "category": "醫療",
+      "description": "手術費用（膝關節鏡）",
+      "is_medical": true
+    },
+    {
       "id": "TXN-006",
       "date": "2026-11-01",
       "merchant": "長庚醫院",
       "amount": 15600,
       "category": "醫療",
-      "description": "急診費用",
+      "description": "急診費用（騎車跌倒外傷）",
       "is_medical": true
     },
     {
@@ -70,8 +79,8 @@
     }
   ],
   "summary": {
-    "total_transactions": 7,
-    "medical_transactions": 5,
-    "total_medical_amount": 36280
+    "total_transactions": 8,
+    "medical_transactions": 6,
+    "total_medical_amount": 68280
   }
 }

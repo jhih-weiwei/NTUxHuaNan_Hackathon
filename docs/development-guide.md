@@ -16,7 +16,7 @@ insurance-assistant/
 │   ├── package.json
 │   └── vite.config.js
 ├── data/                  # 模擬資料
-│   ├── mock_policy.json
+│   ├── mock_policies.json     # 客戶名下多張保單（模擬銀行 API）
 │   └── mock_transactions.json
 └── docs/                  # 文件
     ├── pitch-outline.md
@@ -221,10 +221,8 @@ aws lambda update-function-code \
 ## 測試資料
 
 ### 測試保單資訊
-- 保單號碼：HN-MED-2024-001
-- 類型：實支實付醫療險
-- 理賠上限：10 萬
-- 解約金：8.5 萬
+- 客戶：王小明，4 張保單（實支實付醫療險、住院日額終身醫療險、傷害險、終身儲蓄險）
+- 詳見 data/mock_policies.json 與 docs/data-contract.md
 
 ### 測試交易紀錄
 1. 台大醫院 - NT$ 3,200
@@ -232,8 +230,11 @@ aws lambda update-function-code \
 3. 長庚醫院 - NT$ 15,600
 
 ### 預期結果
-- 偵測到 2 筆可理賠（住院 2 天合併為 1 筆、急診 1 筆），另 2 筆判定不符
-- 預估總理賠：NT$ 11,000（住院 6,000 + 急診 5,000）
+- 偵測到 6 項可申請（跨 3 張保單），另 2 筆判定不符（門診、藥妝）
+- 預估總理賠：NT$ 72,600
+  - 住院 2 天：實支實付 6,000 + 住院日額 4,000
+  - 手術：實支實付 32,000 + 手術津貼 15,000
+  - 急診（騎車跌倒）：醫療險與意外險依比例分攤，合計 15,600
 
 ---
 

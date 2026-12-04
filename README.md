@@ -16,12 +16,21 @@
 ## 專案結構
 ```
 insurance-assistant/
-├── frontend/          # React 前端
+├── frontend/          # React 前端（保單管理、理賠分析、資金建議）
 ├── backend/           # FastAPI 後端
-├── data/              # 模擬資料
-├── docs/              # 文件與簡報
+│   └── services/      # 比對、保單驗證、PDF 解析、資金規劃、資料來源
+├── data/              # 模擬資料（模擬銀行 Open Finance API）
+├── docs/              # 資料格式說明、簡報、Demo 腳本
 └── README.md
 ```
+
+## 資料與串接
+保單輸入有三種方式：從銀行帶入（目前為 `data/mock_policies.json`）、手動輸入、上傳 PDF。
+三者都會經過同一套驗證，格式見 [docs/data-contract.md](docs/data-contract.md)。
+銀行端串接時，只需實作 `backend/services/data_source.py` 的 `ApiDataSource`。
+
+## 環境變數
+見 `.env.example`。未設定 `BEDROCK_MODEL_ID` 時，理賠比對使用規則備援，PDF 解析無法使用。
 
 ## 快速開始
 
@@ -40,12 +49,11 @@ npm run dev
 ```
 
 ## Demo 情境
-1. 用戶上傳保單 PDF
-2. 系統解析保單內容（實支實付、住院日額等）
-3. 用戶授權查看銀行交易紀錄
-4. AI 偵測醫療支出：「台大醫院 3,200元」
-5. 系統推薦：「可申請實支實付理賠，預估理賠 2,880元」
-6. 自動生成理賠申請文件清單
+1. 從銀行帶入王小明名下 4 張保單（也可手動新增或上傳 PDF）
+2. 授權銀行交易紀錄，系統跨保單比對
+3. 找出 6 項可申請理賠，預估 NT$ 72,600，並說明門診與藥妝為何不能申請
+4. 一鍵產生理賠申請書草稿
+5. 需要資金時，系統比較各保單借款利率與解約損失，給出最適組合
 
 ## 開發時程
 - Day 1: 專案建設 + 資料模擬
