@@ -25,7 +25,12 @@ class BedrockLLM:
             messages=[{"role": "user", "content": [{"text": user}]}],
             inferenceConfig={"maxTokens": max_tokens},
         )
-        return resp["output"]["message"]["content"][0]["text"]
+        blocks = resp["output"]["message"]["content"]
+        text = "".join(b["text"] for b in blocks if isinstance(b, dict) and "text" in b)
+        if not text:
+            raise ValueError("模型回應中沒有文字內容")
+        return text
+
 
 
 def get_llm() -> Optional[BedrockLLM]:
