@@ -9,6 +9,11 @@ import re
 from typing import Optional
 
 
+# 新版 Claude 回答前會先思考，思考也計入輸出上限；呼叫端給的上限太小時，
+# 輸出會在寫到 JSON 之前就被截斷。這裡統一保證一個下限（只按實際用量計費）。
+MIN_OUTPUT_TOKENS = int(os.getenv("BEDROCK_MIN_OUTPUT_TOKENS", "8000"))
+
+
 class BedrockLLM:
     def __init__(self, model_id: str, region: str):
         self.model_id = model_id
@@ -16,6 +21,7 @@ class BedrockLLM:
         self._client = None
 
     def complete(self, system: str, user: str, max_tokens: int = 2000) -> str:
+        max_tokens = max(max_tokens, MIN_OUTPUT_TOKENS)
         if self._client is None:
             import boto3  # 延遲載入
             self._client = boto3.client("bedrock-runtime", region_name=self.region)
@@ -28,7 +34,9 @@ class BedrockLLM:
         blocks = resp["output"]["message"]["content"]
         text = "".join(b["text"] for b in blocks if isinstance(b, dict) and "text" in b)
         if not text:
-            raise ValueError("模型回應中沒有文字內容")
+            raise ValueError(f"模型回應中沒有文字內容（stopReason={resp.get('stopReason')}）")
+        if resp.get("stopReason") == "max_tokens" and "}" not in text:
+            raise ValueError(f"模型輸出被截斷（上限 {max_tokens} tokens），可調高環境變數 BEDROCK_MIN_OUTPUT_TOKENS")
         return text
 
 
@@ -37,7 +45,8 @@ def get_llm() -> Optional[BedrockLLM]:
     model_id = os.getenv("BEDROCK_MODEL_ID", "").strip()
     if not model_id:
         return None
-    return BedrockLLM(model_id, os.getenv("AWS_REGION", "us-east-1"))
+    region = os.getenv("AWS_REGION") or os.getenv("AWS_DEFAULT_REGION") or "us-east-1"
+    return BedrockLLM(model_id, region)
 
 
 def extract_json(text: str) -> dict:
@@ -46,5 +55,6 @@ def extract_json(text: str) -> dict:
     start = text.find("{")
     end = text.rfind("}")
     if start == -1 or end <= start:
-        raise ValueError("模型輸出中找不到 JSON")
+        snippet = text.strip().replace("\n", " ")[:100]
+        raise ValueError(f"模型輸出中找不到 JSON（輸出開頭：{snippet!r}）")
     return json.loads(text[start : end + 1])
