@@ -23,7 +23,7 @@ class BedrockLLM:
             modelId=self.model_id,
             system=[{"text": system}],
             messages=[{"role": "user", "content": [{"text": user}]}],
-            inferenceConfig={"maxTokens": max_tokens, "temperature": 0},
+            inferenceConfig={"maxTokens": max_tokens},
         )
         return resp["output"]["message"]["content"][0]["text"]
 
