@@ -25,7 +25,13 @@ class BedrockLLM:
             messages=[{"role": "user", "content": [{"text": user}]}],
             inferenceConfig={"maxTokens": max_tokens},
         )
-        return resp["output"]["message"]["content"][0]["text"]
+        # 新版模型的回應可能先有推理區塊，只取有 text 的區塊
+        blocks = resp["output"]["message"]["content"]
+        text = "".join(b["text"] for b in blocks if isinstance(b, dict) and "text" in b)
+        if not text:
+            kinds = [next(iter(b), "?") if isinstance(b, dict) else "?" for b in blocks]
+            raise ValueError(f"模型回應中沒有文字內容（區塊類型：{kinds}）")
+        return text
 
 
 def get_llm() -> Optional[BedrockLLM]:
