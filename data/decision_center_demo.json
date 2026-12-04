@@ -1,0 +1,239 @@
+{
+  "_notice": "Demo Data：本檔的客戶財務資料、補充保障、商品與條款皆為虛構，僅供黑客松展示，不是華南銀行或任何金融機構的正式在售商品。格式見 docs/decision-center.md。",
+  "profiles": {
+    "CUST-0001": {
+      "data_label": "Demo Data",
+      "display_name": "王小明（示範客戶）",
+      "age": 42,
+      "marital_status": "已婚",
+      "children": 2,
+      "retirement_age": 65,
+      "income": {
+        "self_monthly": 80000,
+        "spouse_monthly": 0,
+        "other_monthly": 0
+      },
+      "essential_expenses_monthly": 50000,
+      "essential_expenses_include_premiums": false,
+      "essential_expenses_include_debt_payments": false,
+      "existing_premiums_monthly": 4000,
+      "other_fixed_commitments_monthly": 0,
+      "deposits": [
+        {
+          "id": "DEP-DEMAND",
+          "type": "demand",
+          "label": "活期存款",
+          "balance": 120000,
+          "purpose_confirmed": true
+        },
+        {
+          "id": "DEP-TIME",
+          "type": "time",
+          "label": "台幣定存（已自動續存 5 年）",
+          "balance": 2000000,
+          "annual_rate": 0.017,
+          "years_held": 5,
+          "purpose_confirmed": true,
+          "earmarks": [
+            { "goal_id": "GOAL-HOME", "amount": 1200000 }
+          ]
+        }
+      ],
+      "investments": [
+        {
+          "id": "HOLD-BAL",
+          "label": "多元資產平衡基金（Demo 既有持有）",
+          "market_value": 150000,
+          "cost_basis": 140000,
+          "risk_level": 3,
+          "market_beta": 0.6,
+          "liquidation_haircut": 0.1
+        }
+      ],
+      "debts": [],
+      "risk_profile": {
+        "level": "穩健型",
+        "confirmed": true,
+        "assessed_on": "2026-06-01"
+      },
+      "goals": [
+        { "id": "GOAL-HOME", "type": "home", "label": "兩年後購屋", "amount": 1200000, "months_until": 24 },
+        { "id": "GOAL-EDU", "type": "education", "label": "子女教育金", "amount": 1000000, "months_until": 96 },
+        { "id": "GOAL-PROTECT", "type": "protection", "label": "家庭保障" },
+        { "id": "GOAL-RETIRE", "type": "retirement", "label": "退休準備", "months_until": 276 }
+      ],
+      "supplemental_protections": [
+        {
+          "id": "SUP-CI",
+          "label": "重大疾病一次給付保險（Demo 補充資料）",
+          "insurer": "示範人壽",
+          "kind": "critical_illness_lump",
+          "amount": 300000,
+          "certainty": "confirmed",
+          "payout_delay_months": 2,
+          "condition": "經醫師診斷確定罹患契約所定重大疾病",
+          "source_note": "主系統保單格式尚未支援重大疾病一次給付欄位，暫以 Demo 補充資料提供"
+        }
+      ],
+      "demo_assumptions": [
+        "活期存款 NT$120,000、既有平衡基金 NT$150,000 為 Demo 補充假設",
+        "配偶無固定收入（保守假設）",
+        "子女教育金目標 NT$1,000,000 為 Demo 補充假設",
+        "既有保單（每月保費 NT$4,000）以主要經濟支柱為被保險人"
+      ]
+    }
+  },
+  "risk_profile_max_rr": {
+    "保守型": 2,
+    "穩健型": 3,
+    "積極型": 5
+  },
+  "savings_rate_assumption": 0.015,
+  "products": {
+    "_note": "bank_commission_rate 僅供合規揭露，最佳化與排序完全不使用此欄位",
+    "insurance": [
+      {
+        "id": "DEMO-INS-CI",
+        "name": "安心重大傷病一次金定期保險（Demo）",
+        "category": "重大傷病險",
+        "kind": "critical_illness_lump",
+        "scenario": "critical_illness",
+        "unit": 100000,
+        "min_amount": 100000,
+        "max_amount": 3000000,
+        "monthly_premium_per_unit": 90,
+        "max_issue_age": 60,
+        "waiting_period_days": 90,
+        "payout_delay_months": 2,
+        "condition": "經醫院醫師診斷確定罹患條款所定重大傷病",
+        "bank_commission_rate": 0.2,
+        "document": "Demo 安心重大傷病一次金定期保險條款（虛構範例）",
+        "terms": [
+          { "clause": "第 2 條", "page": 1, "title": "名詞定義", "text": "本契約所稱「重大傷病」，係指被保險人經醫院醫師診斷確定，並取得全民健康保險重大傷病證明之疾病或傷害。" },
+          { "clause": "第 4 條", "page": 2, "title": "等待期間", "text": "被保險人於本契約生效日起持續有效九十日以內，經醫師診斷確定罹患重大傷病者，本公司不負給付責任。" },
+          { "clause": "第 6 條", "page": 3, "title": "重大傷病保險金的給付", "text": "被保險人於本契約有效期間內經醫師診斷確定罹患重大傷病者，本公司按保險金額一次給付重大傷病保險金，並以給付一次為限。" }
+        ]
+      },
+      {
+        "id": "DEMO-INS-TL",
+        "name": "家庭守護十年定期壽險（Demo）",
+        "category": "定期壽險",
+        "kind": "death_lump",
+        "scenario": "death",
+        "unit": 500000,
+        "min_amount": 1000000,
+        "max_amount": 15000000,
+        "monthly_premium_per_unit": 160,
+        "max_issue_age": 65,
+        "waiting_period_days": 0,
+        "payout_delay_months": 2,
+        "condition": "被保險人於契約有效期間內身故",
+        "bank_commission_rate": 0.25,
+        "document": "Demo 家庭守護十年定期壽險條款（虛構範例）",
+        "terms": [
+          { "clause": "第 5 條", "page": 2, "title": "身故保險金的給付", "text": "被保險人於本契約有效期間內身故者，本公司按保險金額給付身故保險金，本契約效力即行終止。" },
+          { "clause": "第 9 條", "page": 4, "title": "除外責任", "text": "被保險人於契約訂立或復效之日起二年內故意自殺致死者，本公司不負給付身故保險金之責任。" }
+        ]
+      },
+      {
+        "id": "DEMO-INS-LTC",
+        "name": "長照安心保險（Demo）",
+        "category": "長期照顧險",
+        "kind": "ltc_monthly",
+        "scenario": "long_term_care",
+        "unit": 10000,
+        "min_amount": 10000,
+        "max_amount": 50000,
+        "monthly_premium_per_unit": 800,
+        "benefit_months_max": 120,
+        "max_issue_age": 65,
+        "waiting_period_days": 90,
+        "payout_delay_months": 3,
+        "condition": "經醫師診斷符合條款所定長期照顧狀態，並經過九十日免責期間",
+        "bank_commission_rate": 0.35,
+        "document": "Demo 長照安心保險條款（虛構範例）",
+        "terms": [
+          { "clause": "第 2 條", "page": 1, "title": "名詞定義", "text": "本契約所稱「長期照顧狀態」，係指被保險人經醫師診斷符合條款所定生理功能障礙或認知功能障礙判定基準之狀態。" },
+          { "clause": "第 7 條", "page": 3, "title": "長期照顧保險金的給付", "text": "被保險人經診斷確定為長期照顧狀態，且持續達九十日免責期間後仍生存者，本公司按月給付長期照顧保險金，最高給付一百二十個月。" }
+        ]
+      }
+    ],
+    "investment": [
+      {
+        "id": "DEMO-INV-MMF",
+        "name": "台幣貨幣市場基金（Demo）",
+        "category": "貨幣市場基金",
+        "risk_level": 1,
+        "market_beta": 0.0,
+        "liquidation_haircut": 0.0,
+        "min_horizon_months": 0,
+        "annual_return_scenarios": { "pessimistic": 0.003, "base": 0.01, "optimistic": 0.015 },
+        "bank_commission_rate": 0.0,
+        "document": "Demo 台幣貨幣市場基金簡式公開說明書（虛構範例）",
+        "terms": [
+          { "clause": "風險揭露", "page": 1, "title": "風險等級 RR1", "text": "本基金主要投資於短期票券與銀行存款，價格波動低，但仍非存款，不受存款保險保障，且不保證最低收益。" }
+        ]
+      },
+      {
+        "id": "DEMO-INV-BOND",
+        "name": "全球投資等級債券基金（Demo）",
+        "category": "債券基金",
+        "risk_level": 2,
+        "market_beta": 0.25,
+        "liquidation_haircut": 0.05,
+        "min_horizon_months": 24,
+        "annual_return_scenarios": { "pessimistic": -0.01, "base": 0.03, "optimistic": 0.05 },
+        "bank_commission_rate": 0.01,
+        "document": "Demo 全球投資等級債券基金簡式公開說明書（虛構範例）",
+        "terms": [
+          { "clause": "風險揭露", "page": 1, "title": "風險等級 RR2", "text": "本基金投資於投資等級債券，可能因利率變動、信用風險及匯率變動而產生本金損失，過去績效不代表未來表現。" }
+        ]
+      },
+      {
+        "id": "DEMO-INV-BAL",
+        "name": "多元資產平衡基金（Demo）",
+        "category": "平衡型基金",
+        "risk_level": 3,
+        "market_beta": 0.6,
+        "liquidation_haircut": 0.1,
+        "min_horizon_months": 36,
+        "annual_return_scenarios": { "pessimistic": -0.02, "base": 0.045, "optimistic": 0.07 },
+        "bank_commission_rate": 0.015,
+        "document": "Demo 多元資產平衡基金簡式公開說明書（虛構範例）",
+        "terms": [
+          { "clause": "風險揭露", "page": 1, "title": "風險等級 RR3", "text": "本基金同時投資股票與債券，淨值可能因市場波動而下跌，投資人可能損失部分本金，過去績效不代表未來表現。" }
+        ]
+      },
+      {
+        "id": "DEMO-INV-EQ",
+        "name": "全球股票指數基金（Demo）",
+        "category": "股票型基金",
+        "risk_level": 4,
+        "market_beta": 1.0,
+        "liquidation_haircut": 0.2,
+        "min_horizon_months": 60,
+        "annual_return_scenarios": { "pessimistic": -0.03, "base": 0.06, "optimistic": 0.09 },
+        "bank_commission_rate": 0.03,
+        "document": "Demo 全球股票指數基金簡式公開說明書（虛構範例）",
+        "terms": [
+          { "clause": "風險揭露", "page": 1, "title": "風險等級 RR4", "text": "本基金主要投資於全球股票，淨值波動大，市場下跌時可能產生顯著損失，過去績效不代表未來表現。" }
+        ]
+      },
+      {
+        "id": "DEMO-INV-EM",
+        "name": "新興市場股票基金（Demo）",
+        "category": "股票型基金",
+        "risk_level": 5,
+        "market_beta": 1.3,
+        "liquidation_haircut": 0.3,
+        "min_horizon_months": 84,
+        "annual_return_scenarios": { "pessimistic": -0.05, "base": 0.065, "optimistic": 0.12 },
+        "bank_commission_rate": 0.04,
+        "document": "Demo 新興市場股票基金簡式公開說明書（虛構範例）",
+        "terms": [
+          { "clause": "風險揭露", "page": 1, "title": "風險等級 RR5", "text": "本基金投資於新興市場股票，受政治、匯率及流動性風險影響，淨值波動極大，可能損失大部分本金。" }
+        ]
+      }
+    ]
+  }
+}
