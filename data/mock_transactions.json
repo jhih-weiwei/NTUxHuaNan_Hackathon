@@ -1,0 +1,77 @@
+{
+  "user": {
+    "name": "王小明",
+    "account": "***-1234",
+    "period": "2026-10-01 ~ 2026-11-30"
+  },
+  "transactions": [
+    {
+      "id": "TXN-001",
+      "date": "2026-10-05",
+      "merchant": "台大醫院",
+      "amount": 3200,
+      "category": "醫療",
+      "description": "門診掛號費及藥費",
+      "is_medical": true
+    },
+    {
+      "id": "TXN-002",
+      "date": "2026-10-08",
+      "merchant": "全家便利商店",
+      "amount": 125,
+      "category": "便利商店",
+      "description": "日常消費",
+      "is_medical": false
+    },
+    {
+      "id": "TXN-003",
+      "date": "2026-10-15",
+      "merchant": "新光吳火獅紀念醫院",
+      "amount": 8500,
+      "category": "醫療",
+      "description": "住院費用第一天",
+      "is_medical": true
+    },
+    {
+      "id": "TXN-004",
+      "date": "2026-10-16",
+      "merchant": "新光吳火獅紀念醫院",
+      "amount": 8500,
+      "category": "醫療",
+      "description": "住院費用第二天",
+      "is_medical": true
+    },
+    {
+      "id": "TXN-005",
+      "date": "2026-10-20",
+      "merchant": "康是美藥妝店",
+      "amount": 480,
+      "category": "藥局",
+      "description": "購買藥品",
+      "is_medical": true
+    },
+    {
+      "id": "TXN-006",
+      "date": "2026-11-01",
+      "merchant": "長庚醫院",
+      "amount": 15600,
+      "category": "醫療",
+      "description": "急診費用",
+      "is_medical": true
+    },
+    {
+      "id": "TXN-007",
+      "date": "2026-11-10",
+      "merchant": "全聯福利中心",
+      "amount": 650,
+      "category": "超市",
+      "description": "日常採購",
+      "is_medical": false
+    }
+  ],
+  "summary": {
+    "total_transactions": 7,
+    "medical_transactions": 5,
+    "total_medical_amount": 36280
+  }
+}

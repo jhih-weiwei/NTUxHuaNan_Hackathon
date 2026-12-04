@@ -1,0 +1,53 @@
+{
+  "policy": {
+    "policy_number": "HN-MED-2024-001",
+    "policy_holder": "王小明",
+    "policy_type": "實支實付醫療險",
+    "insurance_company": "華南產物保險",
+    "effective_date": "2024-01-01",
+    "coverage_items": [
+      {
+        "name": "住院醫療費用",
+        "max_per_day": 3000,
+        "max_total": 100000,
+        "description": "每日病房費、膳食費、雜費"
+      },
+      {
+        "name": "手術費用",
+        "max_total": 150000,
+        "description": "住院期間手術費用"
+      },
+      {
+        "name": "急診費用",
+        "max_per_visit": 5000,
+        "max_total": 20000,
+        "description": "急診掛號、診療、藥品費用"
+      },
+      {
+        "name": "門診手術",
+        "max_per_visit": 10000,
+        "description": "不需住院的門診手術費用"
+      }
+    ],
+    "cash_value": 85000,
+    "loan_info": {
+      "max_loan_ratio": 0.8,
+      "max_loan_amount": 68000,
+      "annual_interest_rate": 0.045,
+      "note": "可借現金價值的 80%"
+    },
+    "surrender_info": {
+      "surrender_charge_rate": 0.05,
+      "net_surrender_value": 80750,
+      "note": "解約需扣除 5% 手續費"
+    }
+  },
+  "claim_history": [
+    {
+      "claim_date": "2025-05-10",
+      "claim_type": "住院醫療",
+      "amount": 12000,
+      "status": "已理賠"
+    }
+  ]
+}
