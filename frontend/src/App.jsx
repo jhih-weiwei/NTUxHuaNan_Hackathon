@@ -228,7 +228,7 @@ function App() {
               <FileText className="w-14 h-14 mx-auto mb-3 text-purple-600" />
               <h2 className="text-2xl font-bold mb-2 text-center">我的保單</h2>
               <p className="text-gray-600 mb-5 text-center text-sm">
-                可從銀行帶入、手動輸入，或上傳保單 PDF（需可選取文字）
+                可從銀行帶入、手動輸入，或上傳保單 PDF（需可選取文字）。競賽規定僅限模擬資料，請勿上傳真實保單
               </p>
 
               <div className="flex flex-wrap justify-center gap-3 mb-6">
